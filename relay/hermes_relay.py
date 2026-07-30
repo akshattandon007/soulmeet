@@ -52,8 +52,39 @@ def run_agent(prompt: str) -> str:
     if not out and err:
         return f"(agent run produced no reply; stderr: {err[:400]})"
     # Drop trailing "Resume this session with ..." footer blocks if present.
-    out = re.split(r"\n\s*Resume this session with:", out)[0].strip()
-    return out or "(the agent returned an empty reply)"
+    out = re.split(r"\n\s*Resume this session with:", out)[0]
+    return clean_reply(out) or "(the agent returned an empty reply)"
+
+
+# Characters used by Hermes' box-drawing banner / rules.
+BOX_CHARS = set("─│╌┄┈╍═╪┤├┼┌┐└┘╭╮╰╯╱╲╳ ⚕•·")
+
+
+def clean_reply(raw: str) -> str:
+    """Strip the Hermes CLI banner and chrome, keeping only spoken reply text.
+
+    The CLI prints a startup banner (a ⚕ Hermes header inside a box of rule
+    characters, plus 'Query:'/'Initializing agent...' lines) before the actual
+    reply. On a voice call we must not read any of that aloud, so we drop:
+      - the echoed 'Query: ...' line,
+      - 'Initializing agent...' and similar status lines,
+      - any line that is only box-drawing/rule characters,
+      - the '⚕ Hermes' banner line itself.
+    What remains is the agent's real message.
+    """
+    kept = []
+    for ln in raw.splitlines():
+        s = ln.strip()
+        if not s:
+            continue
+        if set(s) <= BOX_CHARS:                       # pure rule / border line
+            continue
+        if s.startswith(("Query:", "Initializing")):  # echoed prompt + status
+            continue
+        if s.startswith("⚕") or ("Hermes" in s and set(s) & set("─═")):
+            continue                                   # the banner header line
+        kept.append(s)
+    return "\n".join(kept).strip()
 
 
 class Handler(BaseHTTPRequestHandler):
