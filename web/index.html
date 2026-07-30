@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoulMeet — call your agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "talkinghead": "https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.5/modules/talkinghead.mjs"
+  }
+}
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">SoulMeet</span>
+    <span class="brand-agent" id="agentName">no agent loaded</span>
+  </div>
+  <div class="topbar-actions">
+    <button id="btnSetup" class="btn ghost" type="button">Setup</button>
+    <button id="btnCall" class="btn primary" type="button" disabled>Start call</button>
+  </div>
+</header>
+
+<main class="stagewrap">
+  <!-- Avatar stage: the call tile -->
+  <section class="stage" aria-label="Agent video tile">
+    <div class="ring" id="stateRing" data-state="idle" aria-hidden="true"></div>
+    <div id="avatar" class="avatar-mount"></div>
+    <div class="stage-caption">
+      <span class="state-dot" id="stateDot"></span>
+      <span id="stateLabel">Idle — open Setup to connect an agent</span>
+    </div>
+    <div class="stage-empty" id="stageEmpty">
+      <p>The agent's avatar renders here once the call starts.</p>
+    </div>
+  </section>
+
+  <!-- Console: transcript + talk control -->
+  <aside class="console" aria-label="Call console">
+    <div class="console-head">
+      <h2>Transcript</h2>
+      <label class="handsfree">
+        <input type="checkbox" id="handsFree"> hands-free
+      </label>
+    </div>
+    <div class="feed" id="feed" role="log" aria-live="polite">
+      <p class="feed-hint">Your words and the agent's replies appear here. Long agent
+      runs (skills, tools) keep the ring in <em>working</em> until the agent reports back.</p>
+    </div>
+    <div class="talkrow">
+      <button id="btnTalk" class="talk" type="button" disabled>
+        <span class="talk-label">Hold to talk</span>
+        <span class="talk-sub">or hold spacebar</span>
+      </button>
+    </div>
+  </aside>
+</main>
+
+<!-- Setup drawer -->
+<div class="drawer" id="drawer" hidden>
+  <div class="drawer-panel" role="dialog" aria-label="Setup">
+    <div class="drawer-head">
+      <h2>Setup</h2>
+      <button class="btn ghost" id="btnCloseSetup" type="button">Close</button>
+    </div>
+
+    <fieldset>
+      <legend>Agent brain <span class="legend-sub">any OpenAI-compatible endpoint</span></legend>
+      <label>Endpoint base URL
+        <input id="cfgBase" type="url" placeholder="https://openrouter.ai/api/v1  ·  http://localhost:8130/v1 (Hermes relay)">
+      </label>
+      <label>API key <span class="hint">stays in this browser only</span>
+        <input id="cfgKey" type="password" placeholder="sk-or-...  ·  or your relay token">
+      </label>
+      <label>Model
+        <input id="cfgModel" type="text" placeholder="deepseek/deepseek-chat  ·  hermes/chief">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Soul <span class="legend-sub">drives persona and expressions</span></legend>
+      <label>Agent name
+        <input id="cfgName" type="text" placeholder="Priya">
+      </label>
+      <label>SOUL.md
+        <textarea id="cfgSoul" rows="6" placeholder="Paste the agent's SOUL.md here..."></textarea>
+      </label>
+      <label class="filerow">Or load from file
+        <input id="cfgSoulFile" type="file" accept=".md,.txt">
+      </label>
+      <p class="derived" id="soulDerived"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Avatar <span class="legend-sub">Ready Player Me .glb</span></legend>
+      <label>Avatar URL
+        <input id="cfgAvatar" type="url"
+          placeholder="https://models.readyplayer.me/xxxx.glb?morphTargets=ARKit,Oculus%20Visemes">
+      </label>
+      <p class="hint">Create one free at readyplayer.me, copy the .glb link, keep the
+      morphTargets query so the face can emote and lip-sync.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Voice</legend>
+      <label class="radio"><input type="radio" name="tts" value="browser" checked>
+        Browser voice — free, mouth movement approximate</label>
+      <label class="radio"><input type="radio" name="tts" value="openai">
+        OpenAI-compatible TTS — proper lip-sync</label>
+      <div id="ttsOpenAI" class="subfields" hidden>
+        <label>TTS base URL <input id="cfgTtsBase" type="url" placeholder="https://api.openai.com/v1"></label>
+        <label>TTS key <input id="cfgTtsKey" type="password" placeholder="sk-..."></label>
+        <label>TTS model / voice
+          <span class="pair">
+            <input id="cfgTtsModel" type="text" placeholder="tts-1">
+            <input id="cfgTtsVoice" type="text" placeholder="nova">
+          </span>
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="drawer-foot">
+      <button id="btnSave" class="btn primary" type="button">Save setup</button>
+      <span class="hint">Saved to this browser (localStorage). Nothing is sent anywhere
+      except the endpoints you configured.</span>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
